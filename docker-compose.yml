@@ -1,0 +1,63 @@
+
+
+services:
+  # 1. PostgreSQL Database Service
+  postgres:
+    image: postgres:16
+    container_name: flowise-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: flowise_user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flowise_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # 2. Ollama Service (AI Models)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: flowise-ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Uncomment the lines below if you have an Nvidia GPU and want acceleration
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # 3. Flowise Service (UI & Orchestration)
+  flowise:
+    image: flowiseai/flowise:latest
+    container_name: flowise-app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_TYPE=postgres
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=flowise_user
+      - DATABASE_PASSWORD=flowise_password
+      - DATABASE_NAME=flowise_db
+    volumes:
+      - flowise_data:/root/.flowise
+    depends_on:
+      - postgres
+      - ollama
+
+volumes:
+  postgres_data:
+  ollama_data:
+  flowise_data:
+
+networks:
+  flowise-net:
+    driver: bridge
